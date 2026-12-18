@@ -1,0 +1,954 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreeFall Lab | Physics Simulator</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Georgia, 'Segoe UI', sans-serif;
+    background: #eee5d5;
+    color: #34251f;
+    min-height: 100vh;
+    padding: 25px;
+}
+
+header {
+    text-align: center;
+    padding: 30px 10px;
+}
+
+header h1 {
+    font-size: 42px;
+    color: #8f2635;
+    letter-spacing: 3px; text-transform: uppercase;
+}
+
+header p {
+    color: #76665b;
+    margin-top: 10px;
+}
+
+.container {
+    max-width: 1050px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+}
+
+.panel {
+    background: #f7f1e7;
+    border: 1px solid #cbbba6;
+    border-radius: 18px;
+    padding: 25px;
+}
+
+.panel h2 {
+    color: #8f2635;
+    margin-bottom: 22px;
+}
+
+label {
+    display: block;
+    margin: 17px 0 8px;
+    color: #655347;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid #a78e79;
+    background: #fffaf1;
+    color: #34251f;
+    font-size: 16px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #8f2635;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 22px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(90deg,#9c3b43,#6f1d2a);
+    color: #34251f;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .2s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+}
+
+.results {
+    display: none;
+    margin-top: 22px;
+}
+
+.result-card {
+    background: #eee4d5;
+    padding: 20px;
+    border-radius: 13px;
+    margin-bottom: 13px;
+    border: 1px solid #c9b7a2;
+}
+
+.result-card small {
+    color: #806e60;
+}
+
+.result-card h3 {
+    color: #8f2635;
+    font-size: 30px;
+    margin-top: 7px;
+}
+
+.formula {
+    background: #eee4d5;
+    padding: 18px;
+    border-radius: 12px;
+    margin-top: 20px;
+    color: #57463b;
+    line-height: 2;
+}
+
+.simulation {
+    position: relative;
+    height: 350px;
+    background: linear-gradient(#eadbc6,#d6c2a8);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-top: 15px;
+}
+
+.sky {
+    position: absolute;
+    top: 20px;
+    right: 25px;
+    font-size: 30px;
+}
+
+.ground {
+    position: absolute;
+    bottom: 0;
+    height: 25px;
+    width: 100%;
+    background: #8c7659;
+}
+
+.object {
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 34px;
+    z-index: 2;
+}
+
+.distance {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    color: #8f2635;
+    font-size: 12px;
+}
+
+#animateBtn {
+    background: linear-gradient(90deg,#a54b43,#6f1d2a);
+}
+
+.info {
+    max-width: 1050px;
+    margin: 22px auto;
+    padding: 22px;
+    background: #f7f1e7;
+    border-radius: 18px;
+    color: #b9c8e3;
+    line-height: 1.8;
+}
+
+.info h2 {
+    color: #8f2635;
+    margin-bottom: 10px;
+}
+
+footer {
+    text-align: center;
+    color: #8b796b;
+    padding: 25px;
+}
+
+@media(max-width:750px) {
+    .container {
+        grid-template-columns: 1fr;
+    }
+    header h1 {
+        font-size: 31px;
+    }
+}
+
+/* Tower / cliff scenery */
+.scene-label{position:absolute;z-index:4;top:12px;left:12px;right:12px;text-align:center;
+ color:#5b4438;font-size:12px;font-weight:700;letter-spacing:.5px;text-shadow:0 1px 5px #000}
+.structure{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);width:112px;height:235px;
+ display:none;z-index:1;border:2px solid rgba(210,235,255,.35);border-bottom:0;
+ background:linear-gradient(90deg,#947d67,#c9b69e 45%,#705b4b);box-shadow:0 0 24px #9b4b4b33}
+.structure:before{content:"";position:absolute;left:17%;right:17%;top:0;bottom:0;
+ background:repeating-linear-gradient(to bottom,transparent 0 17px,#fff4df88 18px 20px),
+ repeating-linear-gradient(to right,transparent 0 17px,#fff4df55 18px 20px)}
+.structure:after{content:"";position:absolute;left:43%;top:-34px;width:14%;height:35px;
+ background:linear-gradient(90deg,#b99e7c,#e8d8bd,#806a55);clip-path:polygon(35% 0,65% 0,65% 75%,100% 75%,100% 100%,0 100%,0 75%,35% 75%)}
+.structure.tall{width:80px;height:265px}
+.structure.short{width:145px;height:155px}
+.cliff{display:none;position:absolute;bottom:25px;left:0;width:100%;height:125px;z-index:1;
+ background:linear-gradient(160deg,#9c8060,#6e5147 55%,#45352f);
+ clip-path:polygon(0 28%,16% 12%,30% 24%,45% 0,58% 18%,72% 8%,87% 27%,100% 12%,100% 100%,0 100%)}
+.cliff:before{content:"";position:absolute;inset:20px 0 0;
+ background:repeating-linear-gradient(165deg,transparent 0 20px,#ead6b244 21px 23px)}
+.structure-name{position:absolute;bottom:31px;left:0;right:0;z-index:3;text-align:center;
+ color:#fff7e9;font-size:11px;text-shadow:0 1px 4px #000}
+.ground{z-index:2}
+.object{z-index:5;will-change:top}
+.distance{z-index:6;background:#fffaf1dd;padding:5px 8px;border-radius:6px}
+.simulation{isolation:isolate}
+
+
+/* Warm scientific laboratory styling */
+body {
+ background: radial-gradient(circle at 12% 8%,rgba(163,91,72,.13),transparent 28%),
+             radial-gradient(circle at 90% 88%,rgba(143,38,53,.08),transparent 30%),#eee5d5;
+}
+.panel,.info {background:rgba(250,246,238,.96);box-shadow:0 14px 34px rgba(77,51,37,.10);}
+input {color:#34251f;}
+button {box-shadow:0 5px 12px rgba(111,29,42,.16);}
+.simulation {
+ background:linear-gradient(rgba(255,250,241,.48) 1px,transparent 1px),
+            linear-gradient(90deg,rgba(255,250,241,.48) 1px,transparent 1px),
+            linear-gradient(180deg,#d8c7ae,#eee3d1 72%,#c4ae91);
+ background-size:28px 28px,28px 28px,auto;
+ border:1px solid #bda88e;box-shadow:inset 0 0 35px rgba(96,61,43,.12);
+}
+.structure {left:17%;transform:translateX(-50%);width:105px;height:220px;
+ border:2px solid #80664e;border-bottom:0;
+ background:linear-gradient(90deg,#80664e,#c8ad89 48%,#745941);
+ box-shadow:5px 0 18px rgba(74,48,35,.2);}
+.structure:before {background:repeating-linear-gradient(to bottom,transparent 0 17px,#fff4df99 18px 20px),
+ repeating-linear-gradient(to right,transparent 0 17px,#fff4df66 18px 20px);}
+.structure:after {background:linear-gradient(90deg,#b99e7c,#e8d8bd,#806a55);}
+.structure-name {left:-25px;right:-25px;color:#fff8ed;background:#3a271eaa;padding:4px;border-radius:5px;}
+.cliff {left:0;width:34%;height:135px;background:linear-gradient(160deg,#a88b68,#6f5747 58%,#493a32);}
+.ground {background:linear-gradient(#9a8060,#796044);}
+.object {top:18px;left:17%;transform:translateX(-50%);font-size:36px;width:58px;height:58px;
+ display:flex;align-items:center;justify-content:center;z-index:7;filter:drop-shadow(0 3px 3px #37231944);}
+.parachute {display:none;position:absolute;top:-37px;left:50%;transform:translateX(-50%);font-size:31px;line-height:1;}
+.object.parachuting .parachute {display:block;}
+.launch-mark {position:absolute;left:17%;top:245px;transform:translateX(-50%);z-index:4;color:#6f1d2a;
+ font-size:9px;font-weight:800;letter-spacing:1px;white-space:nowrap;}
+.axis-label {position:absolute;right:12px;bottom:35px;writing-mode:vertical-rl;color:#806e60;font-size:9px;letter-spacing:1.5px;}
+.distance {color:#6f1d2a;background:#fffaf1dd;border:1px solid #cbbba6;padding:5px 8px;border-radius:6px;z-index:6;}
+.result-card h3 {color:#8f2635;}
+.formula {border-left:4px solid #8f2635;}
+.info {border:1px solid #d2c1ac;}
+footer {color:#806e60;}
+@media(max-width:750px){.structure,.object,.launch-mark{left:19%;}.structure{width:82px;}}
+
+
+/* Instrument-panel redesign */
+:root {
+  --paper:#f1e8d9; --panel:#fbf7ef; --ink:#342720; --muted:#806f60;
+  --crimson:#8b2635; --line:#cbb9a4; --grid:rgba(111,77,57,.13);
+}
+body {
+  padding:24px clamp(14px,3vw,46px);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--ink);
+  background:
+    linear-gradient(90deg,rgba(139,38,53,.025) 1px,transparent 1px),
+    linear-gradient(rgba(139,38,53,.025) 1px,transparent 1px),
+    radial-gradient(ellipse at 12% 0%,#fffaf1 0%,transparent 40%),
+    #eee5d5;
+  background-size:32px 32px,32px 32px,auto,auto;
+}
+header {
+  max-width:1280px;margin:0 auto 24px;padding:18px 4px 22px;
+  text-align:left;border-bottom:1px solid var(--line);
+  position:relative;
+}
+header:before {
+  content:"PHYSICS • MOTION • MEASUREMENT";
+  display:block;color:var(--crimson);font:700 10px/1.4 ui-monospace,monospace;
+  letter-spacing:2.4px;margin-bottom:9px;
+}
+header h1 {
+  color:#4a3028;font:800 clamp(30px,4vw,46px)/1.05 ui-sans-serif,system-ui,sans-serif;
+  letter-spacing:1.5px;text-transform:none;text-shadow:none;
+}
+header p {color:var(--muted);font-size:14px;margin-top:9px;}
+.container {
+  max-width:1280px;grid-template-columns:minmax(280px,.72fr) minmax(0,1.45fr);
+  gap:18px;align-items:start;
+}
+.panel,.info {
+  background:rgba(251,247,239,.96);border:1px solid var(--line);
+  border-radius:14px;box-shadow:0 10px 30px rgba(65,43,31,.07);
+}
+.panel {padding:22px;}
+.panel h2,.info h2 {
+  font:750 16px/1.3 ui-sans-serif,system-ui,sans-serif;color:#6f1d2a;
+  letter-spacing:.25px;margin-bottom:18px;
+}
+label {
+  font:700 11px/1.3 ui-monospace,monospace;text-transform:uppercase;
+  letter-spacing:1px;color:#76604e;margin:18px 0 7px;
+}
+input {
+  border:1px solid #c7b39d;background:#fffdf8;border-radius:8px;
+  font:500 15px ui-sans-serif,system-ui,sans-serif;padding:13px 14px;
+}
+input:focus {border-color:var(--crimson);box-shadow:0 0 0 3px rgba(139,38,53,.09);}
+button {
+  border-radius:8px;background:linear-gradient(110deg,#9b3945,#6f1d2a);
+  color:#fff8ef;font:750 12px ui-monospace,monospace;letter-spacing:.8px;
+  box-shadow:0 6px 15px rgba(111,29,42,.16);
+}
+.results {margin-top:18px;}
+.result-card {
+  border:1px solid #d9c9b5;background:#f4ecdf;border-radius:9px;
+  padding:14px 16px;margin-bottom:9px;
+}
+.result-card small {font:700 10px ui-monospace,monospace;letter-spacing:1.1px;color:#806f60;}
+.result-card h3 {font:800 26px ui-sans-serif,system-ui,sans-serif;color:#852536;margin-top:5px;}
+.formula {
+  background:#f4ecdf;border:1px solid #ddcbb5;border-left:4px solid var(--crimson);
+  border-radius:8px;font:13px/1.9 ui-monospace,monospace;padding:14px;
+  overflow-wrap:anywhere;
+}
+.simulation {
+  height:470px;margin-top:10px;border-radius:10px;border:1px solid #bba68d;
+  background:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+    linear-gradient(180deg,#d8e0df 0%,#eee7d8 75%,#cbb89f 100%);
+  background-size:25px 25px,25px 25px,auto;
+  box-shadow:inset 0 0 35px rgba(78,54,40,.12);
+}
+.scene-label {
+  top:12px;left:12px;text-align:left;color:#6f1d2a;
+  font:800 10px ui-monospace,monospace;letter-spacing:1.2px;
+  text-shadow:none;background:#fffaf0d9;padding:7px 9px;border:1px solid #d5c4ad;
+  border-radius:5px;width:max-content;max-width:calc(100% - 24px);
+}
+.structure {
+  left:17%;bottom:25px;transform:translateX(-50%);width:170px;height:400px;
+  border:1px solid #9d8a76;border-radius:5px 5px 0 0;overflow:hidden;
+  background:linear-gradient(90deg,#9e8b78,#e5d8c5 50%,#a18c76);
+  box-shadow:0 5px 20px rgba(55,39,29,.18);
+}
+.structure.has-photo:before,.structure.has-photo:after {display:none;}
+/* Keep a schematic landmark for towers that do not yet have a verified photo. */
+.structure:not(.has-photo):before,.structure:not(.has-photo):after {display:block;}
+.structure.has-photo {background:linear-gradient(180deg,#b8d4e7,#e7dfd1);border:1px solid #8e7a65;}
+.structure img {
+  display:none;width:100%;height:100%;object-fit:contain;
+  object-position:center center;background:linear-gradient(180deg,#a9c9df 0%,#e7dfd1 100%);
+  filter:saturate(.92) contrast(1.04);
+}
+.structure-name {
+  left:0;right:0;bottom:0;padding:7px 5px;
+  color:#fffaf1;background:rgba(43,31,25,.82);
+  font:700 9px/1.3 ui-monospace,monospace;text-shadow:none;
+}
+.structure.tall {width:170px;height:400px;}
+.structure.short {width:170px;height:260px;}
+.cliff {
+  left:0;width:34%;height:155px;bottom:25px;
+  background:linear-gradient(160deg,#b69a77,#80634e 58%,#5b4438);
+}
+.object {
+  left:17%;top:18px;width:58px;height:58px;display:flex;align-items:center;
+  justify-content:center;transform:translateX(-50%);font-size:35px;
+  filter:drop-shadow(0 3px 3px rgba(50,32,23,.25));
+}
+.launch-mark {
+  top:55px;left:17%;color:#6f1d2a;font:800 9px ui-monospace,monospace;
+  letter-spacing:1.2px;background:#fffaf0df;padding:4px 6px;border-radius:4px;
+}
+.ground {height:25px;background:linear-gradient(#a88b69,#765a43);}
+.distance {
+  top:auto;left:auto;right:12px;bottom:38px;max-width:58%;
+  color:#6f1d2a;background:#fffaf0ed;border:1px solid #cbb9a4;
+  font:700 10px ui-monospace,monospace;letter-spacing:.35px;
+}
+.axis-label {
+  right:12px;top:82px;bottom:auto;writing-mode:vertical-rl;
+  color:#76604e;font:700 9px ui-monospace,monospace;letter-spacing:1px;
+}
+.measurement-scale {
+  position:absolute;left:calc(17% + 105px);top:78px;bottom:42px;width:40px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  color:#6f5b4b;font:700 9px ui-monospace,monospace;z-index:3;
+  border-left:1px solid #987d64;padding-left:7px;
+}
+.measurement-scale span {position:relative;}
+.measurement-scale span:before {
+  content:"";position:absolute;left:-8px;top:50%;width:6px;border-top:1px solid #987d64;
+}
+.sim-readout {
+  position:absolute;right:12px;top:58px;text-align:right;z-index:3;
+  color:#695445;background:#fffaf0dc;border:1px solid #d1bea7;border-radius:5px;
+  padding:6px 8px;font:9px/1.6 ui-monospace,monospace;letter-spacing:.4px;
+}
+.sim-readout b {color:#8b2635;}
+#animateBtn {margin-top:14px;}
+.info {
+  max-width:1280px;margin:18px auto;padding:20px 23px;
+  color:#655347;font-size:13px;line-height:1.85;
+}
+.info h2 {margin-bottom:9px;}
+.info p {max-width:980px;}
+footer {
+  max-width:1280px;margin:0 auto;padding:22px 5px;color:#806f60;
+  font:10px ui-monospace,monospace;letter-spacing:1px;
+}
+.photo-credits {
+  max-width:1280px;margin:0 auto 18px;padding:13px 16px;
+  color:#756354;background:#f8f2e8;border:1px solid #d8c7b2;border-radius:8px;
+  font:10px/1.7 ui-monospace,monospace;
+}
+.photo-credits a {color:#812638;}
+@media(max-width:850px) {
+  .container {grid-template-columns:1fr;}
+  .simulation {height:430px;}
+  .structure,.structure.tall,.structure.short {height:355px;width:145px;}
+  .measurement-scale {left:calc(19% + 83px);}
+  .structure,.object,.launch-mark {left:19%;}
+}
+@media(max-width:480px) {
+  body {padding:14px 10px;}
+  header {padding-top:10px;}
+  .panel {padding:16px;}
+  .simulation {height:390px;}
+  .structure,.structure.tall,.structure.short {width:112px;height:320px;}
+  .measurement-scale {left:calc(19% + 63px);}
+  .object,.launch-mark {left:19%;}
+  .sim-readout {font-size:8px;right:7px;top:54px;}
+}
+
+
+.author-credit {
+  max-width:1280px;
+  margin:0 auto;
+  color:#806f60;
+  font:700 10px/1.6 ui-monospace,monospace;
+  letter-spacing:1.7px;
+  text-transform:uppercase;
+}
+.author-credit strong {
+  color:#8b2635;
+  font-size:12px;
+  letter-spacing:1.2px;
+}
+.author-credit-top {
+  padding:0 4px 12px;
+  text-align:right;
+}
+.author-credit-bottom {
+  padding:14px 5px 24px;
+  text-align:center;
+  border-top:1px solid #cbb9a4;
+  margin-top:14px;
+}
+
+</style>
+<style>
+
+/* Scientific observatory theme */
+:root {
+  color-scheme: dark;
+}
+body {
+  background:
+    radial-gradient(ellipse at 15% 12%, rgba(27, 111, 157, .22), transparent 34%),
+    radial-gradient(ellipse at 88% 82%, rgba(91, 61, 160, .18), transparent 36%),
+    linear-gradient(145deg, #071321 0%, #0b1d30 48%, #10172b 100%) !important;
+  color: #e7f3ff !important;
+}
+header, .header, .hero {
+  color: #eaf7ff !important;
+}
+.panel, .info, .card, .result-card {
+  background: rgba(12, 31, 49, .91) !important;
+  color: #e4f2ff !important;
+  border: 1px solid rgba(79, 190, 224, .34) !important;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, .28), 0 0 22px rgba(27, 164, 205, .08) !important;
+  backdrop-filter: blur(10px);
+}
+input, select, textarea {
+  background: #081a2b !important;
+  color: #eaf7ff !important;
+  border: 1px solid #347b9b !important;
+}
+input::placeholder { color: #8caabd !important; }
+button, .button {
+  background: linear-gradient(100deg, #087f9e, #2459a4) !important;
+  color: #f3fbff !important;
+  border: 1px solid #55c6df !important;
+  box-shadow: 0 0 16px rgba(42, 180, 214, .18);
+}
+button:hover, .button:hover {
+  filter: brightness(1.15);
+  box-shadow: 0 0 22px rgba(42, 180, 214, .32);
+}
+h1, h2, h3, .accent, .result-card h3 {
+  color: #71d9f1 !important;
+}
+small, .muted, .subtitle, .axis-label, .distance {
+  color: #a9c5d8 !important;
+}
+.formula {
+  border-left-color: #42c6e5 !important;
+  background: rgba(18, 58, 82, .55) !important;
+  color: #dff7ff !important;
+}
+.simulation, .scene, .stage, .animation-area {
+  background:
+    linear-gradient(rgba(93, 188, 218, .09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(93, 188, 218, .09) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 18%, #183d58 0%, #0a1b2d 70%) !important;
+  background-size: 28px 28px, 28px 28px, auto !important;
+  border-color: #2b6f8d !important;
+  box-shadow: inset 0 0 40px rgba(31, 159, 197, .12) !important;
+}
+.structure {
+  background: linear-gradient(90deg, #526b7c, #a8c1cc 48%, #405a70) !important;
+  border-color: #9ac9d8 !important;
+}
+.structure:before {
+  background: repeating-linear-gradient(to bottom, transparent 0 17px, #d7f5ff66 18px 20px),
+              repeating-linear-gradient(to right, transparent 0 17px, #d7f5ff44 18px 20px) !important;
+}
+.structure:after {
+  background: linear-gradient(90deg, #57758a, #c0d8df, #49657a) !important;
+}
+.structure-name {
+  color: #effbff !important;
+  background: #071827cc !important;
+}
+.cliff {
+  background: linear-gradient(160deg, #526a7a, #344c60 58%, #1d3043) !important;
+}
+.ground {
+  background: linear-gradient(#42677b, #1c3549) !important;
+}
+.launch-mark, .distance {
+  color: #73dff5 !important;
+}
+footer, .credits, .credit {
+  color: #8fb5c9 !important;
+}
+a { color: #75dff5 !important; }
+hr { border-color: rgba(102, 191, 218, .25) !important; }
+
+</style>
+</head>
+
+<body>
+
+<div class="author-credit author-credit-top">DESIGNED &amp; DEVELOPED BY <strong>Samika Shirali</strong></div>
+
+
+<header>
+    <h1>⚡ FREEFALL LAB</h1>
+    <p>Discover the science behind falling objects.</p>
+</header>
+
+<main class="container">
+
+<section class="panel">
+    <h2>🧪 Experiment Setup</h2>
+
+    <label>Object name</label>
+    <input id="objectName" placeholder="e.g. Apple, Football, Stone">
+
+    <label>Height fallen (metres)</label>
+    <input id="height" type="number" min="0" step="any"
+           placeholder="Enter height, e.g. 50">
+
+    <label>Gravity (m/s²)</label>
+    <input id="gravity" type="number" min="0.01" step="any"
+           value="9.81">
+
+    <button onclick="calculate()">CALCULATE VELOCITY ⚡</button>
+
+    <div class="results" id="results">
+        <div class="result-card">
+            <small>FINAL VELOCITY</small>
+            <h3 id="velocity">0 m/s</h3>
+        </div>
+
+        <div class="result-card">
+            <small>VELOCITY IN KM/H</small>
+            <h3 id="kmh">0 km/h</h3>
+        </div>
+
+        <div class="result-card">
+            <small>TIME TAKEN TO FALL</small>
+            <h3 id="time">0 seconds</h3>
+        </div>
+
+        <div class="formula" id="working"></div>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>🌎 Falling Object Simulator</h2>
+
+    <div class="simulation" id="simulation">
+        <div class="sky">☀️</div>
+        <div class="scene-label" id="sceneLabel">READY TO DROP • GRAVITY TEST</div>
+        <div class="structure" id="structure"><img id="structureImage" alt="Photograph of the selected tower only"><div class="structure-name" id="structureName"></div></div>
+        <div class="cliff" id="cliff"></div>
+        <div class="launch-mark">LAUNCH POINT</div>
+        <div class="object" id="fallingObject"><span id="characterEmoji">🍎</span><span class="parachute" id="parachute">🪂</span></div>
+        <div class="distance" id="distance">READY TO DROP</div>
+        <div class="ground"></div>
+        <div class="axis-label">VERTICAL DROP ZONE</div><div class="measurement-scale" aria-hidden="true"><span>0 m</span><span>25 m</span><span>50 m</span><span>75 m</span><span>100 m</span></div><div class="sim-readout">G = <b id="sceneGravity">9.81</b> m/s²<br>MODEL: IDEAL FALL</div>
+    </div>
+
+    <button id="animateBtn" onclick="animateFall()">
+        ▶ WATCH OBJECT FALL
+    </button>
+
+    <p style="color:#806e60;margin-top:15px;line-height:1.6">
+        Watch your object fall and visualize how gravity
+        accelerates it towards the ground! A matching famous tower is
+        shown beside the drop zone as a launch platform; otherwise, a cliff is used. Living characters deploy a parachute near landing.
+    </p>
+</section>
+
+</main>
+
+<section class="info">
+    <h2>📚 The Physics Behind It</h2>
+
+    <p>
+        For an object released from rest, ignoring air resistance,
+        its final velocity is calculated using:
+    </p>
+
+    <h2 style="text-align:center;margin:15px">
+        v = √(2 × g × h)
+    </h2>
+
+    <p>
+        <b>v</b> = Final velocity (m/s)<br>
+        <b>g</b> = Acceleration due to gravity (m/s²)<br>
+        <b>h</b> = Distance fallen (metres)
+    </p>
+
+    <p style="margin-top:12px">
+        On Earth, gravitational acceleration is approximately
+        9.81 m/s².
+    </p>
+
+    <p style="margin-top:10px;color:#8f2635">
+        Note: The object's name is just a label. In this ideal
+        model, all objects released from rest fall with the same
+        acceleration, regardless of their mass.
+    </p>
+</section>
+
+
+<section class="photo-credits">
+  <b>LANDMARK IMAGE CREDITS</b><br>
+  Burj Khalifa: <a href="https://unsplash.com/photos/the-burj-building-in-the-middle-of-the-city-Rj3Mxcwn0io" target="_blank" rel="noopener">Radek Skrzypczak · Unsplash License</a> ·
+  Eiffel Tower: <a href="https://commons.wikimedia.org/wiki/File:Eiffel_Tower_High_Res.jpg" target="_blank" rel="noopener">Andyxox · Public Domain</a> ·
+  CN Tower: <a href="https://commons.wikimedia.org/wiki/File:CN_Tower_-_Toronto.jpg" target="_blank" rel="noopener">Ryan Hodnett · CC BY-SA 4.0</a> ·
+  Petronas Towers: <a href="https://commons.wikimedia.org/wiki/File:Petronas_twin_towers.jpg" target="_blank" rel="noopener">Honzasoukup · CC BY 3.0</a> ·
+  Tokyo Skytree: <a href="https://commons.wikimedia.org/wiki/File:Tokyo_Skytree.JPG" target="_blank" rel="noopener">Tokumeigakarinoaoshima · CC0</a>.
+  Images load from Wikimedia Commons and require an internet connection.
+</section>
+
+<footer>
+    FREEFALL LAB • LEARN PHYSICS BY EXPERIMENTING
+</footer>
+
+<script>
+let lastHeight = 0;
+let lastGravity = 9.81;
+let lastName = "Apple";
+let animationId;
+
+/* Common object names mapped to familiar emojis (60+ choices). */
+const objectEmojis = {
+ apple:"🍎", apples:"🍎", banana:"🍌", orange:"🍊", lemon:"🍋", watermelon:"🍉",
+ grapes:"🍇", strawberry:"🍓", peach:"🍑", cherry:"🍒", pineapple:"🍍", coconut:"🥥",
+ avocado:"🥑", carrot:"🥕", corn:"🌽", mushroom:"🍄", bread:"🍞", pizza:"🍕",
+ burger:"🍔", sandwich:"🥪", cake:"🎂", cookie:"🍪", donut:"🍩", egg:"🥚",
+ football:"⚽", soccer:"⚽", ball:"🏀", basketball:"🏀", volleyball:"🏐", baseball:"⚾",
+ tennis:"🎾", rugby:"🏉", bowling:"🎳", frisbee:"🥏", dice:"🎲", balloon:"🎈",
+ feather:"🪶", stone:"🪨", rock:"🪨", brick:"🧱", book:"📕", notebook:"📓",
+ pencil:"✏️", pen:"🖊️", phone:"📱", mobile:"📱", laptop:"💻", computer:"🖥️",
+ camera:"📷", clock:"⏰", watch:"⌚", key:"🔑", crown:"👑", diamond:"💎",
+ gift:"🎁", teddy:"🧸", bear:"🧸", robot:"🤖", alien:"👽", ghost:"👻",
+ cat:"🐱", dog:"🐶", rabbit:"🐰", fox:"🦊", panda:"🐼", lion:"🦁",
+ tiger:"🐯", monkey:"🐵", frog:"🐸", turtle:"🐢", fish:"🐟", whale:"🐳",
+ bird:"🐦", butterfly:"🦋", bee:"🐝", snail:"🐌", car:"🚗", bus:"🚌",
+ train:"🚆", plane:"✈️", rocket:"🚀", boat:"⛵", bicycle:"🚲", scooter:"🛴",
+ flower:"🌸", rose:"🌹", tree:"🌳", cactus:"🌵", sun:"☀️", moon:"🌙",
+ star:"⭐", cloud:"☁️", snowman:"☃️", umbrella:"☂️", suitcase:"🧳", bottle:"🍼",
+ cup:"☕", mug:"☕", guitar:"🎸", drum:"🥁", trumpet:"🎺", headphones:"🎧"
+};
+
+
+/* Expanded catalogue: more than 100 extra emoji choices, including humans. */
+Object.assign(objectEmojis, {
+ human:"🧍",person:"🧍",woman:"👩",man:"👨",child:"🧒",baby:"👶",
+ student:"🧑‍🎓",scientist:"🧑‍🔬",doctor:"🧑‍⚕️",astronaut:"🧑‍🚀",
+ teacher:"🧑‍🏫",artist:"🧑‍🎨",cook:"🧑‍🍳",mechanic:"🧑‍🔧",farmer:"🧑‍🌾",
+ pilot:"🧑‍✈️",firefighter:"🧑‍🚒",judge:"🧑‍⚖️",detective:"🕵️",police:"👮",
+ construction:"👷",singer:"🧑‍🎤",runner:"🏃",walking:"🚶",dancer:"💃",
+ superhero:"🦸",ninja:"🥷",gymnast:"🤸",climber:"🧗",swimmer:"🏊",
+ surfer:"🏄",cyclist:"🚴",skier:"⛷️",snowboarder:"🏂",horse:"🐴",
+ unicorn:"🦄",deer:"🦌",giraffe:"🦒",elephant:"🐘",rhinoceros:"🦏",
+ hippopotamus:"🦛",zebra:"🦓",camel:"🐪",kangaroo:"🦘",koala:"🐨",
+ sloth:"🦥",otter:"🦦",badger:"🦡",hedgehog:"🦔",bat:"🦇",wolf:"🐺",
+ boar:"🐗",buffalo:"🐃",ox:"🐂",cow:"🐄",pig:"🐖",sheep:"🐑",goat:"🐐",
+ chicken:"🐓",rooster:"🐓",duck:"🦆",swan:"🦢",peacock:"🦚",parrot:"🦜",
+ flamingo:"🦩",eagle:"🦅",owl:"🦉",penguin:"🐧",seal:"🦭",dolphin:"🐬",
+ shark:"🦈",octopus:"🐙",squid:"🦑",crab:"🦀",lobster:"🦞",shrimp:"🦐",
+ jellyfish:"🪼",lizard:"🦎",snake:"🐍",crocodile:"🐊",dinosaur:"🦖",
+ trex:"🦖",dragon:"🐉",ladybug:"🐞",ant:"🐜",spider:"🕷️",scorpion:"🦂",
+ cricket:"🦗",mosquito:"🦟",fly:"🪰",worm:"🪱",paw:"🐾",leaf:"🍃",
+ pumpkin:"🎃",acorn:"🌰",shell:"🐚",trophy:"🏆",medal:"🥇",
+ skateboard:"🛹",parachute:"🪂",parachutist:"🪂",helmet:"⛑️",
+ wrench:"🔧",hammer:"🔨",magnet:"🧲",microscope:"🔬",telescope:"🔭",
+ testtube:"🧪",flask:"⚗️",satellite:"🛰️",antenna:"📡",battery:"🔋",
+ gear:"⚙️",hourglass:"⌛",compass:"🧭",ruler:"📏",scissors:"✂️",
+ paintbrush:"🖌️",violin:"🎻",piano:"🎹",saxophone:"🎷",tractor:"🚜",
+ helicopter:"🚁",submarine:"🚢",womanrunning:"🏃‍♀️",manrunning:"🏃‍♂️",
+ womanwalking:"🚶‍♀️",manwalking:"🚶‍♂️",babyangel:"👼",personbiking:"🚴"
+});
+
+/* Approximate commonly cited overall heights in metres. */
+const famousStructures = [
+ {name:"Burj Khalifa",height:828,kind:"tower"},
+ {name:"Merdeka 118",height:679,kind:"tower"},
+ {name:"Tokyo Skytree",height:634,kind:"tower"},
+ {name:"Shanghai Tower",height:632,kind:"tower"},
+ {name:"Abraj Al-Bait Clock Tower",height:601,kind:"tower"},
+ {name:"Ping An Finance Centre",height:599,kind:"tower"},
+ {name:"Lotte World Tower",height:555,kind:"tower"},
+ {name:"CN Tower",height:553,kind:"tower"},
+ {name:"One World Trade Center",height:541,kind:"tower"},
+ {name:"Guangzhou CTF Finance Centre",height:530,kind:"tower"},
+ {name:"Tianjin CTF Finance Centre",height:530,kind:"tower"},
+ {name:"Taipei 101",height:508,kind:"tower"},
+ {name:"Shanghai World Financial Center",height:492,kind:"tower"},
+ {name:"International Commerce Centre",height:484,kind:"tower"},
+ {name:"Central Park Tower",height:472,kind:"tower"},
+ {name:"Lakhta Center",height:462,kind:"tower"},
+ {name:"Petronas Twin Towers",height:452,kind:"tower"},
+ {name:"Empire State Building",height:443,kind:"tower"},
+ {name:"Willis Tower",height:442,kind:"tower"},
+ {name:"Tokyo Tower",height:333,kind:"tower"},
+ {name:"Eiffel Tower",height:330,kind:"tower"},
+ {name:"Chrysler Building",height:319,kind:"tower"},
+ {name:"The Shard",height:310,kind:"tower"},
+ {name:"Big Ben (Elizabeth Tower)",height:96,kind:"tower"},
+ {name:"Leaning Tower of Pisa",height:57,kind:"tower"},
+ {name:"Space Needle",height:184,kind:"tower"}
+];
+
+
+const towerPhotos = {
+    "Burj Khalifa": {
+        src: "https://images.unsplash.com/photo-1721235421626-a5c5ce155842?fm=jpg&ixlib=rb-4.1.0&q=85&w=1200",
+        position: "center center",
+        credit: "Burj Khalifa against a clear sky — Radek Skrzypczak, Unsplash License"
+    },
+    "Eiffel Tower": {
+        src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Eiffel_Tower_High_Res.jpg/500px-Eiffel_Tower_High_Res.jpg",
+        position: "center center",
+        credit: "Eiffel Tower High Res — Andyxox, public domain"
+    },
+    "CN Tower": {
+        src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/CN_Tower_-_Toronto.jpg/250px-CN_Tower_-_Toronto.jpg",
+        position: "center center",
+        credit: "CN Tower - Toronto — Ryan Hodnett, CC BY-SA 4.0"
+    },
+    "Petronas Twin Towers": {
+        src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Petronas_twin_towers.jpg/960px-Petronas_twin_towers.jpg",
+        position: "center center",
+        credit: "Petronas twin towers — Honzasoukup, CC BY 3.0"
+    },
+    "Tokyo Skytree": {
+        src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Tokyo_Skytree.JPG/500px-Tokyo_Skytree.JPG",
+        position: "center center",
+        credit: "Tokyo Skytree — Tokumeigakarinoaoshima, CC0"
+    }
+};
+
+function findStructure(height) {
+    let nearest = null;
+    for (const item of famousStructures) {
+        const diff = Math.abs(item.height - height);
+        if (!nearest || diff < nearest.diff) nearest = {...item, diff};
+    }
+    // Match only when the input is genuinely close to a known structure.
+    const tolerance = Math.max(8, Math.min(25, height * 0.035));
+    return nearest && nearest.diff <= tolerance ? nearest : null;
+}
+
+function setScene(height) {
+    const structure = findStructure(height);
+    const building = document.getElementById("structure");
+    const cliff = document.getElementById("cliff");
+    const nameLabel = document.getElementById("structureName");
+    const sceneLabel = document.getElementById("sceneLabel");
+
+    building.style.display = structure ? "block" : "none";
+    cliff.style.display = structure ? "none" : "block";
+    building.classList.remove("tall", "short");
+    const photo = structure ? towerPhotos[structure.name] : null;
+    const photoElement = document.getElementById("structureImage");
+    photoElement.style.display = photo ? "block" : "none";
+    if (photo) {
+        photoElement.src = photo.src;
+        photoElement.style.objectPosition = photo.position;
+        photoElement.alt = "Real photograph of " + structure.name;
+        building.classList.add("has-photo");
+    } else {
+        photoElement.removeAttribute("src");
+        building.classList.remove("has-photo");
+    }
+    if (structure) {
+        if (structure.height >= 550) building.classList.add("tall");
+        if (structure.height < 200) building.classList.add("short");
+        nameLabel.textContent = structure.name + " • " + structure.height + " m";
+        sceneLabel.textContent = "FALLING FROM " + structure.name.toUpperCase();
+    } else {
+        nameLabel.textContent = "";
+        sceneLabel.textContent = "CLIFF SIMULATION • " + height.toLocaleString() + " m";
+    }
+    return structure;
+}
+
+function calculate() {
+    const name = document.getElementById("objectName").value.trim() || "Object";
+    const h = Number(document.getElementById("height").value);
+    const g = Number(document.getElementById("gravity").value);
+
+    if (!Number.isFinite(h) || h <= 0 || !Number.isFinite(g) || g <= 0) {
+        alert("Please enter a positive height and gravity value.");
+        return;
+    }
+
+    const v = Math.sqrt(2 * g * h);
+    const kmh = v * 3.6;
+    const t = Math.sqrt(2 * h / g);
+
+    lastHeight = h;
+    lastGravity = g;
+    lastName = name;
+    document.getElementById("sceneGravity").textContent = g.toFixed(2);
+
+    document.getElementById("results").style.display = "block";
+    document.getElementById("velocity").textContent = v.toFixed(2) + " m/s";
+    document.getElementById("kmh").textContent = kmh.toFixed(2) + " km/h";
+    document.getElementById("time").textContent = t.toFixed(2) + " seconds";
+    document.getElementById("working").innerHTML =
+        "<b>Calculation:</b><br>" +
+        "v = √(2 × " + g + " × " + h + ")<br>" +
+        "v = √" + (2*g*h).toFixed(2) + "<br>" +
+        "v = " + v.toFixed(2) + " m/s<br><br>" +
+        "<b>Object:</b> " + escapeHTML(name);
+
+    const key = name.toLowerCase().trim();
+    const emoji = objectEmojis[key] || "📦";
+    document.getElementById("characterEmoji").textContent = emoji;
+    document.getElementById("fallingObject").classList.remove("parachuting");
+    document.getElementById("distance").textContent = "HEIGHT: " + h.toLocaleString() + " m";
+    setScene(h);
+    document.getElementById("fallingObject").style.top = "15px";
+}
+
+function escapeHTML(value) {
+    return value.replace(/[&<>"']/g, c => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;",
+        '"':"&quot;", "'":"&#39;"
+    })[c]);
+}
+
+const livingObjectKeys = new Set("human person woman man child baby student scientist doctor astronaut teacher artist cook mechanic farmer pilot firefighter judge detective police construction singer runner walking dancer superhero ninja gymnast climber swimmer surfer cyclist skier snowboarder horse unicorn deer giraffe elephant rhinoceros hippopotamus zebra camel kangaroo koala sloth otter badger hedgehog bat wolf boar buffalo ox cow pig sheep goat chicken rooster duck swan peacock parrot flamingo eagle owl penguin seal dolphin shark octopus squid crab lobster shrimp jellyfish lizard snake crocodile dinosaur trex dragon ladybug ant spider scorpion cricket mosquito fly worm".split(" "));
+
+
+function animateFall() {
+    if (lastHeight <= 0) {
+        alert("Calculate a velocity first!");
+        return;
+    }
+    cancelAnimationFrame(animationId);
+    const obj = document.getElementById("fallingObject");
+    const distance = document.getElementById("distance");
+    const usesParachute = livingObjectKeys.has(lastName.toLowerCase().trim());
+    const duration = Math.min(6500, Math.max(1800, Math.sqrt(2*lastHeight/lastGravity)*700));
+    const start = performance.now();
+    const maxY = Math.max(180, document.getElementById("simulation").clientHeight - 105);
+    obj.classList.remove("parachuting");
+    obj.style.left = "17%";
+    obj.style.top = "18px";
+
+    function frame(now) {
+        const progress = Math.min((now-start)/duration, 1);
+        const jumpProgress = Math.min(progress/0.20, 1);
+        const x = 17 + jumpProgress*43;
+        let fallProgress = Math.max(0, (progress-0.20)/0.80);
+        let yProgress = fallProgress;
+
+        if (usesParachute && progress >= 0.66) {
+            obj.classList.add("parachuting");
+            const gentleProgress = (progress-0.66)/0.34;
+            yProgress = 0.575 + gentleProgress*0.425;
+        }
+        const exponent = usesParachute && progress >= 0.66 ? 0.72 : 1.55;
+        const y = 18 + Math.pow(yProgress, exponent)*maxY;
+        obj.style.left = x + "%";
+        obj.style.top = y + "px";
+
+        if (progress < 0.20) distance.textContent = "JUMPING FROM LAUNCH PLATFORM…";
+        else if (usesParachute && progress >= 0.66) distance.textContent = "PARACHUTE DEPLOYED • SAFE DESCENT";
+        else distance.textContent = "FALLING: " + (fallProgress*lastHeight).toFixed(1) + " m";
+
+        if (progress < 1) animationId = requestAnimationFrame(frame);
+        else {
+            obj.style.top = (maxY+18) + "px";
+            distance.textContent = usesParachute ? "SAFE PARACHUTE LANDING! 🪂" : "LANDING COMPLETE!";
+        }
+    }
+    animationId = requestAnimationFrame(frame);
+}
+</script>
+
+
+<div class="author-credit author-credit-bottom">DESIGNED &amp; DEVELOPED BY <strong>Samika Shirali</strong></div>
+
+</body>
+</html>
